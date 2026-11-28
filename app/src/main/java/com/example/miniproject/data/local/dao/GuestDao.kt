@@ -31,6 +31,9 @@ interface GuestDao {
     @Query("SELECT * FROM guest WHERE GuestID = :guestId LIMIT 1")
     fun getGuestById(guestId: Long): Flow<GuestEntity?>
 
+    @Query("SELECT * FROM guest WHERE Email = :email LIMIT 1")
+    suspend fun getGuestByEmail(email: String): GuestEntity?
+
     @Query("SELECT * FROM guest WHERE IcPassportNo = :icPassportNo LIMIT 1")
     suspend fun getGuestByIc(icPassportNo: String): GuestEntity?
 

@@ -40,12 +40,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun SunnyHotelMainApp(appContainer: com.example.miniproject.data.AppContainer) {
     val navController = rememberNavController()
-    var currentRole by rememberSaveable { mutableStateOf("Front-Desk") }
+    var currentRole by rememberSaveable { mutableStateOf("Guest") }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val isLoginScreen = currentRoute == Screen.Login.route
+    val isAuthScreen = currentRoute in listOf(
+        Screen.GuestLogin.route,
+        Screen.GuestRegister.route,
+        Screen.StaffLogin.route
+    )
+    val isGuestPortal = currentRoute == Screen.GuestPortal.route
     val isBottomNavScreen = bottomNavItems.any { it.route == currentRoute }
 
     val pageTitle = when (currentRoute) {
@@ -58,36 +63,34 @@ fun SunnyHotelMainApp(appContainer: com.example.miniproject.data.AppContainer) {
         Screen.Guests.route -> "Guest Directory"
         Screen.Billing.route -> "Billing & Payments"
         Screen.ReviewTracker.route -> "Problem Resolution Tracker"
-        Screen.GuestPortal.route -> "Sunny Hotel Guest Portal"
         else -> "Sunny Hotel"
     }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            if (!isLoginScreen) {
+            if (!isAuthScreen && !isGuestPortal) {
                 SunnyTopBar(
                     title = pageTitle,
                     currentRole = currentRole,
-                    backAction = if (!isBottomNavScreen && currentRoute != Screen.GuestPortal.route) {
+                    backAction = if (!isBottomNavScreen) {
                         { navController.popBackStack() }
                     } else null,
                     onSwitchRole = {
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(Screen.Login.route) { inclusive = true }
+                        appContainer.authRepository.logout()
+                        navController.navigate(Screen.GuestLogin.route) {
+                            popUpTo(0) { inclusive = true }
                         }
                     }
                 )
             }
         },
         bottomBar = {
-            if (!isLoginScreen && (isBottomNavScreen || currentRoute == Screen.GuestPortal.route)) {
-                if (currentRole != "Guest" || currentRoute != Screen.GuestPortal.route) {
-                    SunnyBottomBar(
-                        navController = navController,
-                        currentRoute = currentRoute
-                    )
-                }
+            if (!isAuthScreen && !isGuestPortal && isBottomNavScreen) {
+                SunnyBottomBar(
+                    navController = navController,
+                    currentRoute = currentRoute
+                )
             }
         }
     ) { innerPadding ->

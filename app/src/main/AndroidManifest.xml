@@ -15,7 +15,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
+            android:label="@string/Sunny_Hotel"
             android:theme="@style/Theme.MiniProject"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

@@ -41,6 +41,12 @@ interface RoomDao {
     @Query("SELECT COUNT(*) FROM room WHERE RoomStatus = 'Occupied'")
     fun getOccupiedRoomCount(): Flow<Int>
 
+    @Query("SELECT * FROM room WHERE CategoryID = :categoryId AND RoomStatus = 'Available' LIMIT 1")
+    suspend fun getAvailableRoomForCategory(categoryId: Long): RoomEntity?
+
+    @Query("SELECT COUNT(*) FROM room WHERE CategoryID = :categoryId AND RoomStatus = 'Available'")
+    fun getAvailableRoomCountForCategory(categoryId: Long): Flow<Int>
+
     @Query("SELECT * FROM room WHERE FloorNumber = :floorNumber ORDER BY RoomNumber ASC")
     fun getRoomsByFloor(floorNumber: Int): Flow<List<RoomEntity>>
 

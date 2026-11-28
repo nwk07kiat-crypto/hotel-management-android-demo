@@ -25,7 +25,9 @@ import com.example.miniproject.ui.screens.billing.BillingScreen
 import com.example.miniproject.ui.screens.dashboard.HomeDashboardScreen
 import com.example.miniproject.ui.screens.guest.GuestPortalScreen
 import com.example.miniproject.ui.screens.guests.GuestsScreen
-import com.example.miniproject.ui.screens.login.RoleLoginScreen
+import com.example.miniproject.ui.screens.login.GuestLoginScreen
+import com.example.miniproject.ui.screens.login.GuestRegisterScreen
+import com.example.miniproject.ui.screens.login.StaffLoginScreen
 import com.example.miniproject.ui.screens.more.MoreWorkspaceScreen
 import com.example.miniproject.ui.screens.reservations.ReservationsScreen
 import com.example.miniproject.ui.screens.reviews.ReviewTrackerScreen
@@ -35,7 +37,9 @@ import com.example.miniproject.ui.screens.tasks.TasksScreen
 import com.example.miniproject.ui.theme.RoyalBlue
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector? = null) {
-    object Login : Screen("login", "Role Login")
+    object GuestLogin : Screen("guest_login", "Guest Sign In")
+    object GuestRegister : Screen("guest_register", "Create Account")
+    object StaffLogin : Screen("staff_login", "Staff Sign In")
     object Home : Screen("home", "Home", Icons.Default.Home)
     object Rooms : Screen("rooms", "Rooms", Icons.Default.MeetingRoom)
     object Stays : Screen("stays", "Stays", Icons.Default.Hotel)
@@ -108,22 +112,59 @@ fun SunnyNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = Screen.Login.route,
+        startDestination = Screen.GuestLogin.route,
         modifier = modifier
     ) {
-        composable(Screen.Login.route) {
-            RoleLoginScreen(
-                onRoleSelected = { selectedRole ->
-                    onRoleChange(selectedRole)
-                    if (selectedRole == "Guest") {
-                        navController.navigate(Screen.GuestPortal.route) {
-                            popUpTo(Screen.Login.route) { inclusive = true }
+        composable(Screen.GuestLogin.route) {
+            GuestLoginScreen(
+                appContainer = appContainer,
+                onLoginSuccess = {
+                    onRoleChange("Guest")
+                    navController.navigate(Screen.GuestPortal.route) {
+                        popUpTo(Screen.GuestLogin.route) { inclusive = true }
+                    }
+                },
+                onNavigateToRegister = {
+                    navController.navigate(Screen.GuestRegister.route)
+                },
+                onNavigateToStaffLogin = {
+                    navController.navigate(Screen.StaffLogin.route)
+                }
+            )
+        }
+
+        composable(Screen.GuestRegister.route) {
+            GuestRegisterScreen(
+                appContainer = appContainer,
+                onRegisterSuccess = {
+                    onRoleChange("Guest")
+                    navController.navigate(Screen.GuestPortal.route) {
+                        popUpTo(Screen.GuestLogin.route) { inclusive = true }
+                    }
+                },
+                onNavigateToLogin = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Screen.StaffLogin.route) {
+            StaffLoginScreen(
+                appContainer = appContainer,
+                onLoginSuccess = { role ->
+                    onRoleChange(role)
+                    if (role == "Housekeeping") {
+                        navController.navigate(Screen.Tasks.route) {
+                            popUpTo(Screen.GuestLogin.route) { inclusive = true }
                         }
                     } else {
                         navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.Login.route) { inclusive = true }
+                            popUpTo(Screen.GuestLogin.route) { inclusive = true }
                         }
                     }
+                },
+                onNavigateToGuestLogin = {
+                    navController.popBackStack()
                 }
             )
         }
@@ -161,7 +202,12 @@ fun SunnyNavHost(
                 onNavigateToGuests = { navController.navigate(Screen.Guests.route) },
                 onNavigateToBilling = { navController.navigate(Screen.Billing.route) },
                 onNavigateToReviewTracker = { navController.navigate(Screen.ReviewTracker.route) },
-                onSwitchRole = { navController.navigate(Screen.Login.route) }
+                onSwitchRole = {
+                    appContainer.authRepository.logout()
+                    navController.navigate(Screen.GuestLogin.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             )
         }
 
@@ -184,7 +230,12 @@ fun SunnyNavHost(
         composable(Screen.GuestPortal.route) {
             GuestPortalScreen(
                 appContainer = appContainer,
-                onSwitchRole = { navController.navigate(Screen.Login.route) }
+                onSignOut = {
+                    appContainer.authRepository.logout()
+                    navController.navigate(Screen.GuestLogin.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             )
         }
     }
