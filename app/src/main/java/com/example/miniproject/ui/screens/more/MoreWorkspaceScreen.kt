@@ -17,11 +17,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.BookOnline
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.ReportProblem
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -47,8 +47,11 @@ fun MoreWorkspaceScreen(
     onNavigateToGuests: () -> Unit,
     onNavigateToBilling: () -> Unit,
     onNavigateToReviewTracker: () -> Unit,
-    onSwitchRole: () -> Unit
+    onLogout: () -> Unit,
+    onSwitchRole: () -> Unit = onLogout
 ) {
+    val logoutAction = onLogout
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -73,7 +76,7 @@ fun MoreWorkspaceScreen(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.SwapHoriz,
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
                             contentDescription = null,
                             tint = RoyalBlue,
                             modifier = Modifier.size(24.dp)
@@ -95,13 +98,13 @@ fun MoreWorkspaceScreen(
                     )
                 }
                 Surface(
-                    modifier = Modifier.clickable { onSwitchRole() },
+                    modifier = Modifier.clickable { logoutAction() },
                     shape = RoundedCornerShape(20.dp),
                     color = RoyalBlue,
                     border = null
                 ) {
                     Text(
-                        text = "Switch",
+                        text = "Logout",
                         color = Color.White,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -124,7 +127,7 @@ fun MoreWorkspaceScreen(
 
         WorkspaceMenuItem(
             title = "Reservations & Add-Ons Directory",
-            subtitle = "Module 3: Booking history, date ranges, add-on codes",
+            subtitle = "Booking history, date ranges, add-on codes",
             icon = Icons.Default.BookOnline,
             onClick = onNavigateToReservations
         )
@@ -133,7 +136,7 @@ fun MoreWorkspaceScreen(
 
         WorkspaceMenuItem(
             title = "Guest Directory & Records",
-            subtitle = "Module 2: IC/Passport verification, contact data, VIP status",
+            subtitle = "IC/Passport verification, contact data, VIP status",
             icon = Icons.Default.People,
             onClick = onNavigateToGuests
         )
@@ -142,7 +145,7 @@ fun MoreWorkspaceScreen(
 
         WorkspaceMenuItem(
             title = "Billing & Payment Invoices",
-            subtitle = "Module 6: Grand total, extra fees, payment methods",
+            subtitle = "Grand total, extra fees, payment methods",
             icon = Icons.Default.Receipt,
             onClick = onNavigateToBilling
         )
@@ -151,7 +154,7 @@ fun MoreWorkspaceScreen(
 
         WorkspaceMenuItem(
             title = "Problem Resolution Tracker",
-            subtitle = "Module 5: Staff assignment for flagged guest reviews",
+            subtitle = "Staff assignment for flagged guest reviews",
             icon = Icons.Default.ReportProblem,
             iconTint = StatusRedText,
             onClick = onNavigateToReviewTracker

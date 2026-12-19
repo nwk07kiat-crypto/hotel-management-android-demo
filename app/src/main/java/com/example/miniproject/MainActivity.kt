@@ -22,6 +22,9 @@ import com.example.miniproject.ui.navigation.SunnyNavHost
 import com.example.miniproject.ui.navigation.bottomNavItems
 import com.example.miniproject.ui.theme.SunnyHotelTheme
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +36,14 @@ class MainActivity : ComponentActivity() {
             SunnyHotelTheme {
                 SunnyHotelMainApp(appContainer = appContainer)
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val appContainer = (application as SunnyHotelApp).container
+        lifecycleScope.launch {
+            appContainer.supabaseSyncManager.pullAllFromSupabase()
         }
     }
 }

@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
         InvoicePaymentEntity::class,
         HousekeepingAndMaintenanceEntity::class
     ],
-    version = 1,
+    version = 5,
     exportSchema = false
 )
 abstract class SunnyHotelDatabase : RoomDatabase() {
@@ -61,6 +61,7 @@ abstract class SunnyHotelDatabase : RoomDatabase() {
                     SunnyHotelDatabase::class.java,
                     "sunny_hotel_database"
                 )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .addCallback(SeedDataCallback(context.applicationContext))
                     .build()
                 INSTANCE = instance
@@ -81,11 +82,7 @@ abstract class SunnyHotelDatabase : RoomDatabase() {
 
         private suspend fun populateDatabase(database: SunnyHotelDatabase) {
             val roomDao = database.roomDao()
-            val guestDao = database.guestDao()
             val reservationDao = database.reservationDao()
-            val stayReviewDao = database.stayReviewDao()
-            val housekeepingDao = database.housekeepingDao()
-            val invoiceDao = database.invoiceDao()
 
             // 1. Seed Room Categories
             val catSuperiorId = roomDao.insertRoomCategory(
@@ -113,76 +110,49 @@ abstract class SunnyHotelDatabase : RoomDatabase() {
                 )
             )
 
-            // 2. Seed Rooms (Floors 1-4)
-            roomDao.insertRoom(
-                RoomEntity(
-                    roomNumber = "101",
-                    floorNumber = 1,
-                    roomStatus = "Available",
-                    categoryId = catSuperiorId
-                )
-            )
-            val room102Id = roomDao.insertRoom(
-                RoomEntity(
-                    roomNumber = "102",
-                    floorNumber = 1,
-                    roomStatus = "Occupied",
-                    categoryId = catDeluxeId
-                )
-            )
-            val room201Id = roomDao.insertRoom(
-                RoomEntity(
-                    roomNumber = "201",
-                    floorNumber = 2,
-                    roomStatus = "Dirty",
-                    categoryId = catSuperiorId
-                )
-            )
-            val room202Id = roomDao.insertRoom(
-                RoomEntity(
-                    roomNumber = "202",
-                    floorNumber = 2,
-                    roomStatus = "Available",
-                    categoryId = catFamilyId
-                )
-            )
-            val room301Id = roomDao.insertRoom(
-                RoomEntity(
-                    roomNumber = "301",
-                    floorNumber = 3,
-                    roomStatus = "Maintenance",
-                    categoryId = catDeluxeId
-                )
-            )
-            roomDao.insertRoom(
-                RoomEntity(
-                    roomNumber = "302",
-                    floorNumber = 3,
-                    roomStatus = "Available",
-                    categoryId = catSuperiorId
-                )
-            )
-            roomDao.insertRoom(
-                RoomEntity(
-                    roomNumber = "401",
-                    floorNumber = 4,
-                    roomStatus = "Available",
-                    categoryId = catDeluxeId
-                )
-            )
-            roomDao.insertRoom(
-                RoomEntity(
-                    roomNumber = "402",
-                    floorNumber = 4,
-                    roomStatus = "Available",
-                    categoryId = catFamilyId
-                )
-            )
+            // 2. Seed Clean 36 Rooms across 3 Branches (Floors 1-4, 3 rooms/floor)
+            val branches = listOf("Sunny Hotel Subang", "Sunny Hotel Puchong Jaya", "Sunny Hotel KL Sentral")
 
-            // 3. Seed Add-Ons
+            for (branch in branches) {
+                for (floor in 1..4) {
+                    val cat1 = catSuperiorId
+                    val cat2 = catDeluxeId
+                    val cat3 = catFamilyId
+
+                    roomDao.insertRoom(
+                        RoomEntity(
+                            roomNumber = "${floor}01",
+                            floorNumber = floor,
+                            roomStatus = "Available",
+                            categoryId = cat1,
+                            branchName = branch
+                        )
+                    )
+                    roomDao.insertRoom(
+                        RoomEntity(
+                            roomNumber = "${floor}02",
+                            floorNumber = floor,
+                            roomStatus = "Available",
+                            categoryId = cat2,
+                            branchName = branch
+                        )
+                    )
+                    roomDao.insertRoom(
+                        RoomEntity(
+                            roomNumber = "${floor}03",
+                            floorNumber = floor,
+                            roomStatus = "Available",
+                            categoryId = cat3,
+                            branchName = branch
+                        )
+                    )
+                }
+            }
+
+            // 3. Seed Master Add-Ons
             reservationDao.insertAddOn(
                 AddOnEntity(
-                    addOnCode = "BED_EXTRA",
+                    addOnCode = "ADD01",
                     addOnName = "Extra Bed",
                     unitPrice = 40.0
                 )
@@ -196,131 +166,16 @@ abstract class SunnyHotelDatabase : RoomDatabase() {
             )
             reservationDao.insertAddOn(
                 AddOnEntity(
-                    addOnCode = "LATE_CHECKOUT",
-                    addOnName = "Late Check-Out Fee",
-                    unitPrice = 20.0
+                    addOnCode = "ADD03",
+                    addOnName = "Airport Shuttle",
+                    unitPrice = 60.0
                 )
             )
-
-            // 4. Seed Guests
-            val guest1Id = guestDao.insertGuest(
-                GuestEntity(
-                    fullName = "John Tan",
-                    icPassportNo = "900101-14-5555",
-                    phoneNo = "012-3456789",
-                    email = "john.tan@example.com",
-                    vipPreference = "High floor, quiet room"
-                )
-            )
-            val guest2Id = guestDao.insertGuest(
-                GuestEntity(
-                    fullName = "Siti Nurhaliza",
-                    icPassportNo = "950505-10-1234",
-                    phoneNo = "019-8765432",
-                    email = "siti@example.com",
-                    vipPreference = "Extra pillows"
-                )
-            )
-
-            // 5. Seed Reservations & Add-Ons
-            val res1Id = reservationDao.insertReservation(
-                ReservationEntity(
-                    bookingDate = "2025-05-01",
-                    checkInDate = "2025-05-10",
-                    checkOutDate = "2025-05-12",
-                    numGuests = 2,
-                    bookingStatus = "Checked-In",
-                    guestId = guest1Id,
-                    roomId = room102Id
-                )
-            )
-            reservationDao.insertReservationAddOn(
-                ReservationAddOnEntity(
-                    reservationId = res1Id,
-                    addOnCode = "BREAKFAST",
-                    quantity = 2
-                )
-            )
-
-            val res2Id = reservationDao.insertReservation(
-                ReservationEntity(
-                    bookingDate = "2025-05-02",
-                    checkInDate = "2025-05-15",
-                    checkOutDate = "2025-05-17",
-                    numGuests = 1,
-                    bookingStatus = "Confirmed",
-                    guestId = guest2Id,
-                    roomId = room202Id
-                )
-            )
-            reservationDao.insertReservationAddOn(
-                ReservationAddOnEntity(
-                    reservationId = res2Id,
-                    addOnCode = "BED_EXTRA",
-                    quantity = 1
-                )
-            )
-
-            // 6. Seed Stays
-            val stay1Id = stayReviewDao.insertStay(
-                StayCheckInEntity(
-                    actualCheckInTime = "2025-05-10T14:00:00",
-                    actualCheckOutTime = null,
-                    keyCardNo = "KC-102",
-                    stayStatus = "Checked-In",
-                    reservationId = res1Id,
-                    roomId = room102Id
-                )
-            )
-
-            // 7. Seed Reviews
-            val review1Id = stayReviewDao.insertReview(
-                GuestReviewEntity(
-                    starRating = 2,
-                    reviewComment = "AC leaking water into room",
-                    issueCategory = "Maintenance",
-                    isFlagged = true,
-                    resolutionStatus = "Pending",
-                    stayId = stay1Id
-                )
-            )
-
-            // 8. Seed Housekeeping & Maintenance Tasks
-            housekeepingDao.insertTask(
-                HousekeepingAndMaintenanceEntity(
-                    taskType = "Cleaning",
-                    priorityLevel = "High",
-                    assignedStaffName = "Ahmad",
-                    scheduledDate = "2025-05-10",
-                    taskStatus = "Pending",
-                    remarks = "Routine room cleaning post check-out",
-                    roomId = room201Id
-                )
-            )
-            housekeepingDao.insertTask(
-                HousekeepingAndMaintenanceEntity(
-                    taskType = "Maintenance",
-                    priorityLevel = "Urgent",
-                    assignedStaffName = "Muthu",
-                    scheduledDate = "2025-05-10",
-                    taskStatus = "In Progress",
-                    remarks = "Fix leaking AC reported in guest review",
-                    roomId = room301Id,
-                    reviewId = review1Id
-                )
-            )
-
-            // 9. Seed Invoices
-            invoiceDao.insertInvoice(
-                InvoicePaymentEntity(
-                    roomTotalAmount = 276.0,
-                    addOnAmount = 30.0,
-                    lateCheckOutFee = 0.0,
-                    grandTotal = 306.0,
-                    paymentMethod = "Credit Card",
-                    paymentStatus = "Paid",
-                    paymentDate = "2025-05-10T14:05:00",
-                    stayId = stay1Id
+            reservationDao.insertAddOn(
+                AddOnEntity(
+                    addOnCode = "ADD04",
+                    addOnName = "Early Check-In",
+                    unitPrice = 30.0
                 )
             )
         }

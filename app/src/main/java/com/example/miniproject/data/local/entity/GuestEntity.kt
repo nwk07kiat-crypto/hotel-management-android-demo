@@ -29,5 +29,8 @@ data class GuestEntity(
     val email: String,
 
     @ColumnInfo(name = "VipPreference")
-    val vipPreference: String
+    val vipPreference: String,
+
+    @ColumnInfo(name = "Password")
+    val password: String = ""
 )

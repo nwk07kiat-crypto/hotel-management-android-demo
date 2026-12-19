@@ -95,7 +95,7 @@ fun HomeDashboardScreen(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Live Branch Dashboard & Core Module Status",
+                    text = "Live Branch Dashboard & System Status",
                     color = Color.White.copy(alpha = 0.9f),
                     fontSize = 12.sp
                 )
@@ -209,7 +209,7 @@ fun HomeDashboardScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         QuickActionButton(
-            title = "Module 1: Room Matrix & Availability",
+            title = "Room Management & Availability",
             description = "View floor plans, filter status, manage room directory",
             icon = Icons.Default.MeetingRoom,
             onClick = onNavigateToRooms
@@ -217,7 +217,7 @@ fun HomeDashboardScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         QuickActionButton(
-            title = "Module 2: Guest Directory",
+            title = "Guest Directory",
             description = "Register guest IC/Passport, contact details & VIP preferences",
             icon = Icons.Default.People,
             onClick = onNavigateToGuests
@@ -225,7 +225,7 @@ fun HomeDashboardScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         QuickActionButton(
-            title = "Module 3: Reservations & Add-Ons",
+            title = "Reservations & Add-Ons",
             description = "Manage bookings, extra beds, breakfast add-ons",
             icon = Icons.Default.BookOnline,
             onClick = onNavigateToReservations
@@ -233,7 +233,7 @@ fun HomeDashboardScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         QuickActionButton(
-            title = "Module 4: Check-In / Check-Out",
+            title = "Front Office & Stays",
             description = "Keycard assignment, stay tracking & guest reviews",
             icon = Icons.Default.Hotel,
             onClick = onNavigateToStays
@@ -241,7 +241,7 @@ fun HomeDashboardScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         QuickActionButton(
-            title = "Module 5: Housekeeping & Task Tracker",
+            title = "Housekeeping & Task Tracker",
             description = "Staff assignment, priority levels & flagged review fixes",
             icon = Icons.AutoMirrored.Filled.Assignment,
             onClick = onNavigateToTasks
@@ -249,7 +249,7 @@ fun HomeDashboardScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         QuickActionButton(
-            title = "Module 6: Billing & Invoices",
+            title = "Billing & Payments",
             description = "Room total, add-ons, late checkout fee calculation",
             icon = Icons.Default.Receipt,
             onClick = onNavigateToBilling

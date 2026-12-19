@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import com.example.miniproject.data.local.entity.GuestEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -31,14 +32,30 @@ interface GuestDao {
     @Query("SELECT * FROM guest WHERE GuestID = :guestId LIMIT 1")
     fun getGuestById(guestId: Long): Flow<GuestEntity?>
 
-    @Query("SELECT * FROM guest WHERE Email = :email LIMIT 1")
+    @Query("SELECT * FROM guest WHERE GuestID = :guestId LIMIT 1")
+    suspend fun getGuestByIdSync(guestId: Long): GuestEntity?
+
+    @Query("SELECT * FROM guest WHERE LOWER(TRIM(Email)) = LOWER(TRIM(:email)) AND LOWER(TRIM(:email)) != '' LIMIT 1")
     suspend fun getGuestByEmail(email: String): GuestEntity?
 
-    @Query("SELECT * FROM guest WHERE IcPassportNo = :icPassportNo LIMIT 1")
+    @Query("SELECT * FROM guest WHERE LOWER(TRIM(IcPassportNo)) = LOWER(TRIM(:icPassportNo)) AND LOWER(TRIM(:icPassportNo)) != '' LIMIT 1")
     suspend fun getGuestByIc(icPassportNo: String): GuestEntity?
 
-    @Query("SELECT COUNT(*) FROM guest WHERE IcPassportNo = :icPassportNo AND GuestID != :excludeGuestId")
+    @Query("""
+        SELECT COUNT(*) FROM guest 
+        WHERE LOWER(TRIM(IcPassportNo)) = LOWER(TRIM(:icPassportNo)) 
+          AND LOWER(TRIM(:icPassportNo)) != '' 
+          AND GuestID != :excludeGuestId
+    """)
     suspend fun countGuestByIc(icPassportNo: String, excludeGuestId: Long = -1): Int
+
+    @Query("""
+        SELECT COUNT(*) FROM guest 
+        WHERE LOWER(TRIM(Email)) = LOWER(TRIM(:email)) 
+          AND LOWER(TRIM(:email)) != '' 
+          AND GuestID != :excludeGuestId
+    """)
+    suspend fun countGuestByEmail(email: String, excludeGuestId: Long = -1): Int
 
     @Query("""
         SELECT COUNT(*) FROM reservation 
@@ -47,8 +64,17 @@ interface GuestDao {
     """)
     suspend fun countActiveBookingsForGuest(guestId: Long): Int
 
+    @Query("SELECT COUNT(*) FROM reservation WHERE GuestID = :guestId")
+    suspend fun countReservationsForGuest(guestId: Long): Int
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertGuest(guest: GuestEntity): Long
+
+    @Upsert
+    suspend fun upsertGuest(guest: GuestEntity): Long
+
+    @Query("DELETE FROM guest")
+    suspend fun deleteAllGuests()
 
     @Update
     suspend fun updateGuest(guest: GuestEntity)

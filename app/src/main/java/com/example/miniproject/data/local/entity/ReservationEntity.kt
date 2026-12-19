@@ -51,5 +51,8 @@ data class ReservationEntity(
     val guestId: Long,
 
     @ColumnInfo(name = "RoomID")
-    val roomId: Long
+    val roomId: Long,
+
+    @ColumnInfo(name = "BranchName")
+    val branchName: String = "Sunny Hotel Subang"
 )

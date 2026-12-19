@@ -192,7 +192,7 @@ fun GuestLoginScreen(
                         password = it
                         errorMessage = null
                     },
-                    label = { Text("Password (6+ chars)") },
+                    label = { Text("Password") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -264,13 +264,20 @@ fun GuestLoginScreen(
                 Button(
                     onClick = {
                         scope.launch {
-                            isLoading = true
-                            val result = appContainer.authRepository.loginGuest(email, password)
-                            isLoading = false
-                            if (result.isValid) {
-                                onLoginSuccess()
-                            } else {
-                                errorMessage = result.errorMessage
+                            try {
+                                isLoading = true
+                                errorMessage = null
+                                val result = appContainer.authRepository.loginGuest(email, password)
+                                if (result.isValid) {
+                                    onLoginSuccess()
+                                } else {
+                                    errorMessage = result.errorMessage
+                                }
+                            } catch (e: Exception) {
+                                android.util.Log.e("AuthLogin", "Login failed", e)
+                                errorMessage = "Login failed: ${e.localizedMessage ?: "Unexpected error"}"
+                            } finally {
+                                isLoading = false
                             }
                         }
                     },

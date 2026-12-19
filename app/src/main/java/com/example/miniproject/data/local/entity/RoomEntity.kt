@@ -17,7 +17,7 @@ import androidx.room.PrimaryKey
         )
     ],
     indices = [
-        Index(value = ["RoomNumber"], unique = true),
+        Index(value = ["BranchName", "RoomNumber"], unique = true),
         Index(value = ["CategoryID"])
     ]
 )
@@ -36,5 +36,8 @@ data class RoomEntity(
     val roomStatus: String,
 
     @ColumnInfo(name = "CategoryID")
-    val categoryId: Long
+    val categoryId: Long,
+
+    @ColumnInfo(name = "BranchName")
+    val branchName: String = "Sunny Hotel Subang"
 )

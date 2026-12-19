@@ -37,8 +37,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.miniproject.data.AppContainer
@@ -47,15 +51,63 @@ import com.example.miniproject.ui.theme.CardBorderGrey
 import com.example.miniproject.ui.theme.RoyalBlue
 import kotlinx.coroutines.launch
 
+class IcNumberVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text.filter { it.isDigit() }.take(12)
+        val sb = StringBuilder()
+        for (i in raw.indices) {
+            if (i == 6 || i == 8) {
+                sb.append('-')
+            }
+            sb.append(raw[i])
+        }
+        val formatted = sb.toString()
+
+        val offsetMapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                val clamped = offset.coerceIn(0, raw.length)
+                return when {
+                    clamped <= 6 -> clamped
+                    clamped <= 8 -> clamped + 1
+                    else -> (clamped + 2).coerceAtMost(formatted.length)
+                }
+            }
+
+            override fun transformedToOriginal(offset: Int): Int {
+                val clamped = offset.coerceIn(0, formatted.length)
+                return when {
+                    clamped <= 6 -> clamped
+                    clamped <= 9 -> (clamped - 1).coerceAtLeast(0)
+                    else -> (clamped - 2).coerceAtLeast(0)
+                }
+            }
+        }
+
+        return TransformedText(AnnotatedString(formatted), offsetMapping)
+    }
+}
+
+fun formatIcNumberInput(rawInput: String): String {
+    val digits = rawInput.filter { it.isDigit() }.take(12)
+    val sb = StringBuilder()
+    for (i in digits.indices) {
+        if (i == 6 || i == 8) {
+            sb.append('-')
+        }
+        sb.append(digits[i])
+    }
+    return sb.toString()
+}
+
 @Composable
 fun GuestRegisterScreen(
     appContainer: AppContainer,
     onRegisterSuccess: () -> Unit,
     onNavigateToLogin: () -> Unit
 ) {
-    var fullName by remember { mutableStateOf("Anna") }
-    var icPassportNo by remember { mutableStateOf("980101-14-1234") }
-    var phoneNo by remember { mutableStateOf("012-345-6789") }
+    var username by remember { mutableStateOf("Anna") }
+    var icPassportNo by remember { mutableStateOf("980101141234") }
+    var phoneNo by remember { mutableStateOf("0123456789") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -103,12 +155,16 @@ fun GuestRegisterScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Full Name Input
+        // Username Input (Alphabets only)
         OutlinedTextField(
-            value = fullName,
-            onValueChange = { fullName = it; errorMessage = null },
-            label = { Text("Full name") },
-            placeholder = { Text("e.g. Anna") },
+            value = username,
+            onValueChange = { raw ->
+                username = raw.filter { c -> c.isLetter() || c == ' ' }
+                errorMessage = null
+            },
+            label = { Text("Username") },
+            placeholder = { Text("Username (alphabets only)") },
+            supportingText = { Text("Alphabets only (no digits or special characters)") },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -122,31 +178,16 @@ fun GuestRegisterScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // IC / Passport Number Input
+        // IC Number Input (XXXXXX-XX-XXXX)
         OutlinedTextField(
             value = icPassportNo,
-            onValueChange = { icPassportNo = it; errorMessage = null },
-            label = { Text("IC / Passport Number") },
+            onValueChange = { raw ->
+                icPassportNo = raw.filter { it.isDigit() }.take(12)
+                errorMessage = null
+            },
+            label = { Text("IC Number") },
             placeholder = { Text("XXXXXX-XX-XXXX") },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
-                focusedBorderColor = RoyalBlue,
-                unfocusedBorderColor = CardBorderGrey
-            ),
-            singleLine = true
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Phone Number Input
-        OutlinedTextField(
-            value = phoneNo,
-            onValueChange = { phoneNo = it; errorMessage = null },
-            label = { Text("Phone number") },
-            placeholder = { Text("012-345-6789") },
+            supportingText = { Text("12 numeric digits (format XXXXXX-XX-XXXX)") },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -156,7 +197,32 @@ fun GuestRegisterScreen(
                 unfocusedBorderColor = CardBorderGrey
             ),
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+            visualTransformation = IcNumberVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Phone Number Input (10-11 Digits)
+        OutlinedTextField(
+            value = phoneNo,
+            onValueChange = { raw ->
+                phoneNo = raw.filter { it.isDigit() }.take(11)
+                errorMessage = null
+            },
+            label = { Text("Phone number") },
+            placeholder = { Text("0123456789") },
+            supportingText = { Text("10 to 11 digits only (no letters or special characters)") },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White,
+                focusedBorderColor = RoyalBlue,
+                unfocusedBorderColor = CardBorderGrey
+            ),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -164,7 +230,10 @@ fun GuestRegisterScreen(
         // Email Address Input
         OutlinedTextField(
             value = email,
-            onValueChange = { email = it; errorMessage = null },
+            onValueChange = {
+                email = it
+                errorMessage = null
+            },
             label = { Text("Email address") },
             placeholder = { Text("guest@example.com") },
             modifier = Modifier.fillMaxWidth(),
@@ -184,8 +253,13 @@ fun GuestRegisterScreen(
         // Password Input
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it; errorMessage = null },
-            label = { Text("Password (min 6 chars)") },
+            onValueChange = {
+                password = it
+                errorMessage = null
+            },
+            label = { Text("Password") },
+            placeholder = { Text("Minimum 8 characters (must include letters and digits)") },
+            supportingText = { Text("Minimum 8 characters (must include letters and digits)") },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -248,20 +322,54 @@ fun GuestRegisterScreen(
         Button(
             onClick = {
                 scope.launch {
-                    isLoading = true
-                    val res = appContainer.authRepository.registerGuestAccount(
-                        fullName = fullName,
-                        icPassportNo = icPassportNo,
-                        phoneNo = phoneNo,
-                        email = email,
-                        password = password,
-                        guestRepository = appContainer.guestRepository
-                    )
-                    isLoading = false
-                    if (res.isValid) {
-                        onRegisterSuccess()
-                    } else {
-                        errorMessage = res.errorMessage
+                    try {
+                        isLoading = true
+                        errorMessage = null
+
+                        val trimmedPass = password.trim()
+                        val hasMinLength = trimmedPass.length >= 8
+                        val hasAlpha = trimmedPass.any { it.isLetter() }
+                        val hasDigit = trimmedPass.any { it.isDigit() }
+
+                        if (!hasMinLength) {
+                            errorMessage = "Password must be at least 8 characters long."
+                            return@launch
+                        }
+                        if (!(hasAlpha && hasDigit)) {
+                            errorMessage = "Password must contain a combination of both alphabets and digits."
+                            return@launch
+                        }
+
+                        val formattedIc = if (icPassportNo.length == 12) {
+                            "${icPassportNo.substring(0, 6)}-${icPassportNo.substring(6, 8)}-${icPassportNo.substring(8, 12)}"
+                        } else {
+                            icPassportNo
+                        }
+
+                        if (formattedIc.length != 14 || !Regex("^\\d{6}-\\d{2}-\\d{4}$").matches(formattedIc)) {
+                            errorMessage = "IC number must contain 12 numeric digits (format XXXXXX-XX-XXXX)."
+                            return@launch
+                        }
+
+                        val res = appContainer.authRepository.registerGuestAccount(
+                            fullName = username,
+                            icPassportNo = formattedIc,
+                            phoneNo = phoneNo,
+                            email = email,
+                            password = password,
+                            guestRepository = appContainer.guestRepository
+                        )
+                        if (res.isValid) {
+                            try { appContainer.supabaseSyncManager.pullAllFromSupabase() } catch (_: Exception) {}
+                            onRegisterSuccess()
+                        } else {
+                            errorMessage = res.errorMessage
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.e("AuthRegister", "Registration failed", e)
+                        errorMessage = "Registration failed: ${e.localizedMessage ?: "Unexpected error"}"
+                    } finally {
+                        isLoading = false
                     }
                 }
             },

@@ -121,14 +121,19 @@ fun SunnyNavHost(
                 onLoginSuccess = {
                     onRoleChange("Guest")
                     navController.navigate(Screen.GuestPortal.route) {
-                        popUpTo(Screen.GuestLogin.route) { inclusive = true }
+                        popUpTo(0) { inclusive = true }
+                        launchSingleTop = true
                     }
                 },
                 onNavigateToRegister = {
-                    navController.navigate(Screen.GuestRegister.route)
+                    navController.navigate(Screen.GuestRegister.route) {
+                        launchSingleTop = true
+                    }
                 },
                 onNavigateToStaffLogin = {
-                    navController.navigate(Screen.StaffLogin.route)
+                    navController.navigate(Screen.StaffLogin.route) {
+                        launchSingleTop = true
+                    }
                 }
             )
         }
@@ -139,7 +144,8 @@ fun SunnyNavHost(
                 onRegisterSuccess = {
                     onRoleChange("Guest")
                     navController.navigate(Screen.GuestPortal.route) {
-                        popUpTo(Screen.GuestLogin.route) { inclusive = true }
+                        popUpTo(0) { inclusive = true }
+                        launchSingleTop = true
                     }
                 },
                 onNavigateToLogin = {
@@ -153,14 +159,10 @@ fun SunnyNavHost(
                 appContainer = appContainer,
                 onLoginSuccess = { role ->
                     onRoleChange(role)
-                    if (role == "Housekeeping") {
-                        navController.navigate(Screen.Tasks.route) {
-                            popUpTo(Screen.GuestLogin.route) { inclusive = true }
-                        }
-                    } else {
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.GuestLogin.route) { inclusive = true }
-                        }
+                    val destination = if (role == "Housekeeping") Screen.Tasks.route else Screen.Home.route
+                    navController.navigate(destination) {
+                        popUpTo(0) { inclusive = true }
+                        launchSingleTop = true
                     }
                 },
                 onNavigateToGuestLogin = {
@@ -188,11 +190,18 @@ fun SunnyNavHost(
         }
 
         composable(Screen.Stays.route) {
-            StaysScreen(appContainer = appContainer)
+            StaysScreen(
+                appContainer = appContainer,
+                onNavigateToBilling = { navController.navigate(Screen.Billing.route) },
+                onNavigateToReviewTracker = { navController.navigate(Screen.ReviewTracker.route) }
+            )
         }
 
         composable(Screen.Tasks.route) {
-            TasksScreen(appContainer = appContainer)
+            TasksScreen(
+                appContainer = appContainer,
+                onNavigateToReviewTracker = { navController.navigate(Screen.ReviewTracker.route) }
+            )
         }
 
         composable(Screen.More.route) {
@@ -202,7 +211,7 @@ fun SunnyNavHost(
                 onNavigateToGuests = { navController.navigate(Screen.Guests.route) },
                 onNavigateToBilling = { navController.navigate(Screen.Billing.route) },
                 onNavigateToReviewTracker = { navController.navigate(Screen.ReviewTracker.route) },
-                onSwitchRole = {
+                onLogout = {
                     appContainer.authRepository.logout()
                     navController.navigate(Screen.GuestLogin.route) {
                         popUpTo(0) { inclusive = true }

@@ -41,5 +41,8 @@ data class GuestReviewEntity(
     val resolutionStatus: String,
 
     @ColumnInfo(name = "StayID")
-    val stayId: Long
+    val stayId: Long,
+
+    @ColumnInfo(name = "ResolutionRemarks")
+    val resolutionRemarks: String = ""
 )

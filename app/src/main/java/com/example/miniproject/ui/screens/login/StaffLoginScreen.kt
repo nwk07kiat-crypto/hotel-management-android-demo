@@ -226,13 +226,21 @@ fun StaffLoginScreen(
                 Button(
                     onClick = {
                         scope.launch {
-                            isLoading = true
-                            val result = appContainer.authRepository.loginStaff(email, password, selectedRole)
-                            isLoading = false
-                            if (result.isValid) {
-                                onLoginSuccess(selectedRole)
-                            } else {
-                                errorMessage = result.errorMessage
+                            try {
+                                isLoading = true
+                                errorMessage = null
+                                val result = appContainer.authRepository.loginStaff(email, password, selectedRole)
+                                if (result.isValid) {
+                                    try { appContainer.supabaseSyncManager.pullAllFromSupabase() } catch (_: Exception) {}
+                                    onLoginSuccess(selectedRole)
+                                } else {
+                                    errorMessage = result.errorMessage
+                                }
+                            } catch (e: Exception) {
+                                android.util.Log.e("AuthLogin", "Staff login failed", e)
+                                errorMessage = "Staff login failed: ${e.localizedMessage ?: "Unexpected error"}"
+                            } finally {
+                                isLoading = false
                             }
                         }
                     },
